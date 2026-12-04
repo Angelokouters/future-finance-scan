@@ -136,7 +136,11 @@ async function onSubmitLead() {
   const result = computeResult(state.answers);
   go({ screen: 'loading', loadStep: 0, lead, errors: {} });
   // Antwoorden + lead naar backend; backend berekent de interne opportunityscore.
-  submitLead({ lead, answers: state.answers, publicScore: result.total }).catch(() => {});
+  submitLead({
+  lead,
+  answers: state.answers,
+  result
+}).catch(() => {});
   track('lead_submitted');
   later(() => setState({ loadStep: 1 }), 900);
   later(() => setState({ loadStep: 2 }), 1800);
