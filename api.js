@@ -1,29 +1,49 @@
-// Koppelpunten met de backend. In deze versie zijn het stubs: ze doen niets
-// zolang API_BASE leeg is. De backend moet:
-//  1. de lead opslaan (CRM),
-//  2. de interne ICP & Opportunity Score berekenen en A/B/C-routering doen,
-//  3. de samenvatting per e-mail versturen,
-//  4. een score-review inplannen.
-// De interne score hoort nadrukkelijk NIET in de frontend.
+const SUPABASE_URL = 'https://oojfihmkeujpxtvimexk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_03DfVC1r_7wEQq1KJuExpQ_NDH0ixjd';
 
-const API_BASE = ''; // bijv. 'https://api.voorbeeld.nl/quickscan'
+async function insertScanResult(data) {
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/Scan_Results`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        Prefer: 'return=representation'
+      },
+      body: JSON.stringify(data)
+    }
+  );
 
-async function post(path, body) {
-  if (!API_BASE) return { ok: true, stub: true };
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) throw new Error(`API ${path} gaf ${res.status}`);
-  return res.json();
+  if (!response.ok) {
+    const error = await response.text();
+    console.error('Supabase error:', error);
+    throw new Error(error);
+  }
+
+  return response.json();
 }
 
-/** Lead + antwoorden. Backend berekent de interne opportunityscore. */
-export const submitLead = ({ lead, answers, publicScore }) => post('/leads', { lead, answers, publicScore });
+export async function submitLead({ lead, answers, result }) {
+  return insertScanResult({
+    Voornaam: lead.voornaam,
+    Email: lead.email,
+    Bedrijfsnaam: lead.bedrijf,
+    Functie: lead.functie,
+    Antwoorden: answers,
+    Score: result.total,
+    Profiel: result.profile,
+    Knelpunt: result.bottleneck?.title ?? '',
+    Advies: result.firstStep ?? '',
+    'Created at': new Date().toISOString()
+  });
+}
 
-/** Uitslag mailen zonder gesprek. */
-export const sendResultEmail = ({ lead, answers }) => post('/result-email', { email: lead.email, voornaam: lead.voornaam, answers });
+export async function sendResultEmail() {
+  return Promise.resolve(true);
+}
 
-/** Score-review aanvragen. Telefoonnummer alleen hier, op verzoek van de deelnemer. */
-export const requestReview = ({ lead, slot, tel }) => post('/review', { email: lead.email, slot, tel });
+export async function requestReview() {
+  return Promise.resolve(true);
+}
